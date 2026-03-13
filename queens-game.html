@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queens</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e12;
+    --bg2: #16161e;
+    --bg3: #1e1e2a;
+    --border: #2a2a3a;
+    --accent: #c9a84c;
+    --accent2: #e8c97a;
+    --text: #e8e4d8;
+    --muted: #6a6480;
+    --easy: #4caf7d;
+    --normal: #4c8faf;
+    --hard: #af6b4c;
+    --mayhem: #af4c6b;
+    --queen: #000000;
+    --marked: #000000;
+    --region0: #0047AB; --region1: #FF00FF; --region2: #FF5F1F; --region3: #32CD32;
+    --region4: #FF69B4; --region5: #FFD300; --region6: #00BFFF; --region7: #FF2400;
+    --region8: #BF00FF; --region9: #00FFEF; --region10: #9400D3; --region11: #00FF7F;
+  }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .screen { display: none; width: 100%; height: 100vh; position: absolute; top: 0; left: 0; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .screen.active { animation: fadeIn 0.3s ease forwards; }
+
+  /* HOME */
+  #home {
+    background: var(--bg);
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .home-bg {
+    position: absolute; inset: 0;
+    background-image: 
+      radial-gradient(ellipse 60% 50% at 50% 0%, rgba(201,168,76,0.08) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px);
+    opacity: 0.6;
+  }
+
+  .home-content {
+    position: relative;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .crown-icon {
+    font-size: 64px;
+    line-height: 1;
+    margin-bottom: 12px;
+    filter: drop-shadow(0 0 24px rgba(201,168,76,0.5));
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .home-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(52px, 10vw, 80px);
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: -2px;
+    line-height: 1;
+    text-shadow: 0 0 60px rgba(201,168,76,0.3);
+  }
+
+  .home-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: 8px;
+    margin-bottom: 52px;
+  }
+
+  .home-rank-display {
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .home-rank-label { font-size: 9px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; }
+  .home-rank-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  .home-points { font-size: 11px; color: var(--muted); }
+
+  .btn-play {
+    background: var(--accent);
+    color: #0e0e12;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 18px 56px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
+
+  .btn-play::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.15);
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .btn-play:hover::before { transform: translateX(0); }
+  .btn-play:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,168,76,0.3); }
+  .btn-play:active { transform: translateY(0); }
+
+  .btn-options {
+    position: fixed;
+    top: 20px; right: 20px;
+    width: 44px; height: 44px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.2s;
+    z-index: 100;
+  }
+  .btn-options:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 36px;
+    width: min(440px, 90vw);
+    position: relative;
+  }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--accent);
+    margin-bottom: 28px;
+    letter-spacing: -0.5px;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: none; border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-row:last-child { border-bottom: none; }
+
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .stat-value { font-size: 22px; font-weight: 500; color: var(--text); font-family: 'Playfair Display', serif; }
+  .stat-value.accent { color: var(--accent); }
+
+  .rank-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    background: rgba(201,168,76,0.12);
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--accent);
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* BACK */
+  .btn-back {
+    position: fixed;
+    top: 20px; left: 20px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-back:hover { color: var(--text); border-color: var(--accent); }
+
+  /* LEVEL SELECTOR */
+  #level-selector {
+    padding: 80px 24px 24px;
+    overflow-y: auto;
+    background: var(--bg);
+  }
+
+  .selector-header { text-align: center; margin-bottom: 40px; }
+
+  .selector-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+    color: var(--accent);
+    letter-spacing: -1px;
+  }
+
+  .selector-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .difficulty-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    max-width: 520px;
+    margin: 0 auto 28px;
+  }
+
+  .diff-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .diff-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--diff-color);
+    transform: scaleX(0);
+    transition: transform 0.3s;
+  }
+
+  .diff-card:hover::after { transform: scaleX(1); }
+  .diff-card:hover { border-color: var(--diff-color); transform: translateY(-2px); }
+
+  .diff-card.easy { --diff-color: var(--easy); }
+  .diff-card.medium { --diff-color: var(--normal); }
+  .diff-card.hard { --diff-color: var(--hard); }
+  .diff-card.mayhem { --diff-color: var(--mayhem); }
+
+  .diff-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--diff-color);
+    margin-bottom: 8px;
+  }
+
+  .diff-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .diff-desc {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+
+  .diff-pts {
+    font-size: 10px;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+
+  .diff-grid-size {
+    position: absolute;
+    top: 16px; right: 16px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .selector-actions {
+    max-width: 520px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .btn-secondary {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* SEED MODAL */
+  .seed-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 16px;
+    padding: 14px;
+    outline: none;
+    letter-spacing: 2px;
+    margin: 16px 0 8px;
+    transition: border-color 0.2s;
+  }
+  .seed-input:focus { border-color: var(--accent); }
+  .seed-input::placeholder { color: var(--muted); letter-spacing: 1px; }
+
+  .seed-diff-row {
+    display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+
+  .seed-diff-btn {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 8px 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .seed-diff-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(201,168,76,0.08); }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: #0e0e12;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover { background: var(--accent2); }
+
+  /* HISTORY */
+  #level-history {
+    padding: 80px 24px 24px;
+    overflow-y: auto;
+    background: var(--bg);
+  }
+
+  .history-header { text-align: center; margin-bottom: 32px; }
+
+  .history-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    color: var(--accent);
+  }
+
+  .history-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .history-list {
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .history-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.2s;
+  }
+  .history-item:hover { border-color: rgba(201,168,76,0.3); }
+  .history-item.starred { border-color: rgba(201,168,76,0.5); background: rgba(201,168,76,0.04); }
+
+  .history-num { font-size: 11px; color: var(--muted); width: 20px; flex-shrink: 0; }
+
+  .history-info { flex: 1; min-width: 0; }
+
+  .history-seed { font-size: 13px; color: var(--text); letter-spacing: 1px; }
+
+  .history-meta {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+    display: flex;
+    gap: 12px;
+  }
+
+  .history-diff-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+
+  .history-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .icon-btn {
+    width: 32px; height: 32px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .icon-btn.star-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(201,168,76,0.1); }
+
+  /* LEVEL */
+  #level {
+    background: var(--bg);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0;
+    padding: 70px 16px 16px;
+  }
+
+  .level-header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 60px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 50;
+  }
+
+  .level-info { text-align: center; }
+
+  .level-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    color: var(--text);
+  }
+
+  .level-seed-display {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-top: 1px;
+  }
+
+  .level-timer {
+    font-size: 18px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px;
+  }
+
+  .game-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+  }
+
+  .game-grid {
+    display: grid;
+    gap: 0;
+    border: 2px solid var(--border);
+    max-width: min(90vw, 90vh - 180px);
+    width: min(90vw, 90vh - 180px);
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    border: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.1s;
+    user-select: none;
+  }
+
+  .cell:hover { filter: brightness(1.2); }
+
+  .cell.marked::after {
+    content: '×';
+    font-size: 1.2em;
+    color: rgba(10,10,10,0.8);
+    font-weight: 300;
+  }
+
+  .cell.queen::after {
+    content: '♛';
+    font-size: 1.3em;
+    color: var(--queen);
+    text-shadow: 0 0 12px rgba(10,10,10,0.8);
+  }
+
+  .cell.conflict {
+    background-color: rgba(175,76,107,0.3) !important;
+    animation: pulse 0.5s ease;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .cell[data-region="0"]  { background: var(--region0); }
+  .cell[data-region="1"]  { background: var(--region1); }
+  .cell[data-region="2"]  { background: var(--region2); }
+  .cell[data-region="3"]  { background: var(--region3); }
+  .cell[data-region="4"]  { background: var(--region4); }
+  .cell[data-region="5"]  { background: var(--region5); }
+  .cell[data-region="6"]  { background: var(--region6); }
+  .cell[data-region="7"]  { background: var(--region7); }
+  .cell[data-region="8"]  { background: var(--region8); }
+  .cell[data-region="9"]  { background: var(--region9); }
+  .cell[data-region="10"] { background: var(--region10); }
+  .cell[data-region="11"] { background: var(--region11); }
+
+  .level-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .btn-undo {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 12px 24px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-undo:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-undo:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .move-hint {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  .queens-tracker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+  }
+
+  .queens-count {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--accent);
+    min-width: 48px;
+    letter-spacing: -1px;
+  }
+
+  .queens-divider {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+  }
+
+  .queens-icons {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    max-width: 220px;
+  }
+
+  .queen-pip {
+    font-size: 16px;
+    line-height: 1;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .queen-pip.empty { color: var(--border); transform: scale(0.85); }
+  .queen-pip.filled { color: var(--accent); filter: drop-shadow(0 0 6px rgba(240,192,64,0.7)); }
+
+  /* GENERATING OVERLAY */
+  .gen-overlay {
+    position: fixed; inset: 0;
+    background: rgba(14,14,18,0.92);
+    z-index: 300;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+  .gen-overlay.show { display: flex; }
+
+  .gen-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: var(--accent);
+  }
+
+  .gen-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .gen-bar-wrap {
+    width: 280px;
+    height: 3px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .gen-bar {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.2s;
+  }
+
+  /* WIN MODAL */
+  #win-modal .modal {
+    text-align: center;
+  }
+
+  .win-crown {
+    font-size: 56px;
+    margin-bottom: 12px;
+    animation: float 2s ease-in-out infinite;
+  }
+
+  .win-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .win-points {
+    font-size: 36px;
+    font-family: 'Playfair Display', serif;
+    color: var(--accent2);
+    margin: 12px 0 4px;
+    animation: pointsPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes pointsPop {
+    from { transform: scale(0.5); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .win-pts-label { font-size: 10px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 20px; }
+
+  .win-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0 20px;
+    text-align: left;
+  }
+
+  .win-stat {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 12px;
+  }
+
+  .win-stat-label { font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  .win-stat-value { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--text); margin-top: 2px; }
+
+  .win-rank-up {
+    background: rgba(201,168,76,0.12);
+    border: 1px solid rgba(201,168,76,0.3);
+    padding: 10px;
+    margin-bottom: 16px;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    display: none;
+  }
+  .win-rank-up.show { display: block; }
+
+  .win-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .win-btn {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .win-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .win-btn.primary {
+    background: var(--accent);
+    color: #0e0e12;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+  .win-btn.primary:hover { background: var(--accent2); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 12px 24px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--text);
+    transition: transform 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <div class="home-bg"></div>
+  <button class="btn-options" onclick="openModal('stats-modal')" title="Statistics">⚙</button>
+  <div class="home-content">
+    <div class="crown-icon">♛</div>
+    <h1 class="home-title">Queens</h1>
+    <p class="home-sub">A puzzle of royal conflict</p>
+    <div class="home-rank-display">
+      <div class="home-rank-label">Your Rank</div>
+      <div class="home-rank-name" id="home-rank-name">Pawn</div>
+      <div class="home-points" id="home-points">0 points</div>
+    </div>
+    <button class="btn-play" onclick="navigate('level-selector')">Play</button>
+  </div>
+</div>
+
+<!-- STATS MODAL -->
+<div class="modal-overlay" id="stats-modal">
+  <div class="modal">
+    <h2 class="modal-title">Statistics</h2>
+    <button class="modal-close" onclick="closeModal('stats-modal')">✕</button>
+    <div class="stat-row">
+      <span class="stat-label">Total Points</span>
+      <span class="stat-value accent" id="stat-points">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Levels Solved</span>
+      <span class="stat-value" id="stat-solved">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Best Time</span>
+      <span class="stat-value" id="stat-best-time">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Favorite Difficulty</span>
+      <span class="stat-value" id="stat-fav-diff">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Rank</span>
+      <span class="rank-badge" id="stat-rank">Pawn</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Points to Next Rank</span>
+      <span class="stat-value" id="stat-next-rank">100</span>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL SELECTOR -->
+<div id="level-selector" class="screen">
+  <button class="btn-back" onclick="navigate('home')">← Back</button>
+  <div class="selector-header">
+    <h2 class="selector-title">Select Difficulty</h2>
+    <p class="selector-sub">Higher difficulty = more points</p>
+  </div>
+  <div class="difficulty-grid">
+    <div class="diff-card easy" onclick="startNewLevel('easy')">
+      <div class="diff-grid-size">6–8</div>
+      <div class="diff-label">Easy</div>
+      <div class="diff-name">Pawn</div>
+      <div class="diff-desc">Connected regions · Gentle introduction</div>
+      <div class="diff-pts">up to 150 pts</div>
+    </div>
+    <div class="diff-card medium" onclick="startNewLevel('medium')">
+      <div class="diff-grid-size">6–10</div>
+      <div class="diff-label">Medium</div>
+      <div class="diff-name">Bishop</div>
+      <div class="diff-desc">Slight scatter · Balanced challenge</div>
+      <div class="diff-pts">up to 300 pts</div>
+    </div>
+    <div class="diff-card hard" onclick="startNewLevel('hard')">
+      <div class="diff-grid-size">8–10</div>
+      <div class="diff-label">Hard</div>
+      <div class="diff-name">Rook</div>
+      <div class="diff-desc">Fragmented regions · For veterans</div>
+      <div class="diff-pts">up to 600 pts</div>
+    </div>
+    <div class="diff-card mayhem" onclick="startNewLevel('mayhem')">
+      <div class="diff-grid-size">8–12</div>
+      <div class="diff-label">Mayhem</div>
+      <div class="diff-name">Queen</div>
+      <div class="diff-desc">Fully scattered · Pure chaos</div>
+      <div class="diff-pts">up to 1200 pts</div>
+    </div>
+  </div>
+  <div class="selector-actions">
+    <button class="btn-secondary" onclick="openModal('seed-modal')">🌱 Play from Seed</button>
+    <button class="btn-secondary" onclick="navigate('level-history')">📜 Level History</button>
+  </div>
+</div>
+
+<!-- SEED MODAL -->
+<div class="modal-overlay" id="seed-modal">
+  <div class="modal">
+    <h2 class="modal-title">Play from Seed</h2>
+    <button class="modal-close" onclick="closeModal('seed-modal')">✕</button>
+    <p style="font-size:11px;color:var(--muted);letter-spacing:0.5px;line-height:1.8;">Enter a numeric seed to replay a specific puzzle. Seeds from others work too! Note: seed replays don't award points.</p>
+    <input class="seed-input" id="seed-input" placeholder="e.g. 123456" type="number" min="1">
+    <div class="seed-diff-row" id="seed-diff-row">
+      <button class="seed-diff-btn active" data-d="easy" onclick="setSeedDiff(this)">Easy</button>
+      <button class="seed-diff-btn" data-d="medium" onclick="setSeedDiff(this)">Medium</button>
+      <button class="seed-diff-btn" data-d="hard" onclick="setSeedDiff(this)">Hard</button>
+      <button class="seed-diff-btn" data-d="mayhem" onclick="setSeedDiff(this)">Mayhem</button>
+    </div>
+    <button class="btn-primary" onclick="startFromSeed()">Load Level →</button>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div id="level-history" class="screen">
+  <button class="btn-back" onclick="navigate('level-selector')">← Back</button>
+  <div class="history-header">
+    <h2 class="history-title">Level History</h2>
+    <p class="history-sub">Last 30 played · ★ Saved permanently · Replays: no points</p>
+  </div>
+  <div class="history-list" id="history-list"></div>
+</div>
+
+<!-- LEVEL -->
+<div id="level" class="screen">
+  <div class="level-header">
+    <button class="btn-back" style="position:static;border:none;background:none;padding:8px;" onclick="navigate('level-selector')">← Back</button>
+    <div class="level-info">
+      <div class="level-name" id="level-name">Easy · Pawn</div>
+      <div class="level-seed-display" id="level-seed">SEED: 000000</div>
+    </div>
+    <div class="level-timer" id="level-timer">00:00</div>
+  </div>
+
+  <div class="game-container">
+    <div class="queens-tracker">
+      <div class="queens-count" id="queens-count">0 / 0</div>
+      <div class="queens-divider"></div>
+      <div class="queens-icons" id="queens-icons"></div>
+    </div>
+    <div class="game-grid" id="game-grid"></div>
+    <div class="level-controls">
+      <button class="btn-undo" id="undo-btn" onclick="undoMove()">↩ Undo</button>
+    </div>
+    <div class="move-hint">Tap to mark · Double-tap to place ♛ · Drag to mark multiple</div>
+  </div>
+</div>
+
+<!-- WIN MODAL -->
+<div class="modal-overlay" id="win-modal">
+  <div class="modal">
+    <div class="win-crown">♛</div>
+    <div class="win-title">Solved!</div>
+    <div class="win-rank-up" id="win-rank-up"></div>
+    <div class="win-points" id="win-points">+0</div>
+    <div class="win-pts-label" id="win-pts-label">points earned</div>
+    <div class="win-stats">
+      <div class="win-stat">
+        <div class="win-stat-label">Time</div>
+        <div class="win-stat-value" id="win-time">0:00</div>
+      </div>
+      <div class="win-stat">
+        <div class="win-stat-label">Difficulty</div>
+        <div class="win-stat-value" id="win-diff">Easy</div>
+      </div>
+      <div class="win-stat">
+        <div class="win-stat-label">Grid Size</div>
+        <div class="win-stat-value" id="win-size">6×6</div>
+      </div>
+      <div class="win-stat">
+        <div class="win-stat-label">Total Points</div>
+        <div class="win-stat-value" id="win-total-pts">0</div>
+      </div>
+    </div>
+    <div class="win-actions">
+      <button class="win-btn" onclick="navigate('level-selector')">← Menu</button>
+      <button class="win-btn primary" id="win-play-again" onclick="playAgain()">Play Again ♛</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOSS MODAL -->
+<div class="modal-overlay" id="loss-modal">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:52px;margin-bottom:12px;filter:drop-shadow(0 0 20px rgba(175,76,107,0.6));">✕</div>
+    <div style="font-family:'Playfair Display',serif;font-size:28px;color:#af4c6b;margin-bottom:8px;">Mistake!</div>
+    <div id="loss-desc" style="font-size:11px;color:var(--muted);letter-spacing:1px;line-height:1.8;margin-bottom:20px;"></div>
+    <div style="background:rgba(175,76,107,0.08);border:1px solid rgba(175,76,107,0.25);padding:12px;margin-bottom:20px;font-size:11px;color:#af4c6b;letter-spacing:1px;">
+      No points awarded for this level
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button class="win-btn" onclick="navigate('level-selector')">← Menu</button>
+      <button class="win-btn primary" onclick="closeModal('loss-modal');playAgain()">Try Again ♛</button>
+    </div>
+  </div>
+</div>
+
+<!-- GENERATING OVERLAY -->
+<div class="gen-overlay" id="gen-overlay">
+  <div class="gen-title">Generating Puzzle</div>
+  <div class="gen-sub" id="gen-sub">finding solution…</div>
+  <div class="gen-bar-wrap">
+    <div class="gen-bar" id="gen-bar"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════
+// RANKS SYSTEM
+// ════════════════════════════════════════════
+const RANKS = [
+  { name: 'Pawn',       threshold: 0 },
+  { name: 'Knight',     threshold: 200 },
+  { name: 'Bishop',     threshold: 500 },
+  { name: 'Rook',       threshold: 1000 },
+  { name: 'Queen',      threshold: 2000 },
+  { name: 'King',       threshold: 4000 },
+  { name: 'Grand Master', threshold: 8000 },
+  { name: 'Legend',     threshold: 15000 },
+];
+
+function getRank(points) {
+  let rank = RANKS[0];
+  for (const r of RANKS) {
+    if (points >= r.threshold) rank = r;
+    else break;
+  }
+  return rank;
+}
+
+function getNextRank(points) {
+  for (const r of RANKS) {
+    if (points < r.threshold) return r;
+  }
+  return null;
+}
+
+// Points formula: base * size_mult * time_mult
+// Base by difficulty: easy=50, medium=100, hard=200, mayhem=400
+// Size multiplier: size-5 (so 6=1x, 10=5x, 12=7x)
+// Time multiplier: 1.0 at fast time, down to 0.1 at very slow
+const DIFF_BASE = { easy: 50, medium: 100, hard: 200, mayhem: 400 };
+const FAST_THRESHOLDS = { easy: 60, medium: 90, hard: 150, mayhem: 300 }; // seconds for max time bonus
+
+function calcPoints(difficulty, size, seconds) {
+  const base = DIFF_BASE[difficulty] || 50;
+  const sizeMult = Math.max(1, size - 5);
+  const fast = FAST_THRESHOLDS[difficulty] || 120;
+  const timeMult = Math.max(0.1, Math.min(1.0, fast / Math.max(1, seconds)));
+  return Math.round(base * sizeMult * timeMult);
+}
+
+// ════════════════════════════════════════════
+// PERSISTENT STORAGE (localStorage)
+// ════════════════════════════════════════════
+function loadStorage() {
+  try {
+    const raw = localStorage.getItem('queens_v2');
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    totalPoints: 0,
+    solved: 0,
+    bestTime: null,
+    diffCounts: { easy: 0, medium: 0, hard: 0, mayhem: 0 },
+    history: [],
+  };
+}
+
+function saveStorage(data) {
+  try { localStorage.setItem('queens_v2', JSON.stringify(data)); } catch(e) {}
+}
+
+let store = loadStorage();
+
+// ════════════════════════════════════════════
+// SEEDED RNG (Mulberry32)
+// ════════════════════════════════════════════
+function createRNG(seed) {
+  let s = seed >>> 0;
+  if (s === 0) s = 1;
+  return function() {
+    s += 0x6D2B79F5;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ════════════════════════════════════════════
+// SOLVER ENGINE
+// ════════════════════════════════════════════
+const LOG2LUT = new Uint8Array(65536);
+(()=>{ for(let i=1;i<65536;i++) LOG2LUT[i]=Math.log2(i)|0; })();
+function bitToRow(rb){ return rb<65536?LOG2LUT[rb]:16+LOG2LUT[rb>>>16]; }
+
+function countSolutions(size, regionArr, limit=2) {
+  const allRows=(1<<size)-1;
+  let total=0;
+  function bt(col,rowUsed,ban,regUsed){
+    if(col===size){ total++; return total>=limit; }
+    let free=allRows&~rowUsed&~ban;
+    while(free){
+      const rb=free&(-free); free&=free-1;
+      const row=bitToRow(rb), idx=row*size+col, reg=regionArr[idx];
+      if(reg>=0&&(regUsed>>reg&1)) continue;
+      const nb=((rb<<1)|rb|(rb>>>1))&allRows, nr=reg>=0?regUsed|(1<<reg):regUsed;
+      if(bt(col+1,rowUsed|rb,nb,nr)) return true;
+    }
+    return false;
+  }
+  bt(0,0,0,0);
+  return total;
+}
+
+function hasUniqueSolution(size, regionArr) {
+  return countSolutions(size, regionArr, 2) === 1;
+}
+
+function seededFindSolution(n, rng) {
+  const SH=n-1, diagSize=2*n-1;
+  const uR=new Uint8Array(n), uD1=new Uint8Array(diagSize), uD2=new Uint8Array(diagSize);
+  const ord=new Int32Array(n);
+  const resR=new Int32Array(n); // row placed at each col
+  const resC=new Int32Array(n); // col index (=col) — kept for result packing
+  function bt(col){
+    if(col===n) return true;
+    for(let i=0;i<n;i++) ord[i]=i;
+    for(let i=n-1;i>0;i--){const j=(rng()*(i+1))|0;const t=ord[i];ord[i]=ord[j];ord[j]=t;}
+    for(let oi=0;oi<n;oi++){
+      const r=ord[oi];
+      if(uR[r]||uD1[r-col+SH]||uD2[r+col]) continue;
+      if(col>0&&(r-resR[col-1]+1>>>0)<=2) continue; // |r-prev|<=1 branchless
+      resR[col]=r; resC[col]=col;
+      uR[r]=1; uD1[r-col+SH]=1; uD2[r+col]=1;
+      if(bt(col+1)) return true;
+      uR[r]=0; uD1[r-col+SH]=0; uD2[r+col]=0;
+    }
+    return false;
+  }
+  if(!bt(0)) return null;
+  // Pack result as array of [row, col] to match downstream expectations
+  const res=[];
+  for(let col=0;col<n;col++) res.push([resR[col],col]);
+  return res;
+}
+
+function isOrphan2(r,c,m,n){
+  if(r>0   && m[(r-1)*n+c]===-1) return false;
+  if(r<n-1 && m[(r+1)*n+c]===-1) return false;
+  if(c>0   && m[r*n+c-1]===-1)   return false;
+  if(c<n-1 && m[r*n+c+1]===-1)   return false;
+  return true;
+}
+
+function fillRemaining(map, n, solution, rng, disconnectFlag) {
+  const qr = new Int32Array(n), qc = new Int32Array(n);
+  solution.forEach(([r,c],idx) => { qr[idx]=r; qc[idx]=c; });
+  for (let i=0; i<n*n; i++) {
+    if (map[i] >= 0) continue;
+    const r = i/n|0, c = i%n;
+    if (disconnectFlag >= 0.5) {
+      map[i] = Math.floor(rng() * n);
+    } else {
+      let bd=999, bi=0;
+      for(let idx=0;idx<n;idx++){
+        const d=Math.abs(r-qr[idx])+Math.abs(c-qc[idx]);
+        if(d<bd){bd=d;bi=idx;}
+      }
+      map[i] = bi;
+    }
+  }
+}
+
+function initialFill(n, solution, rng, disconnectFlag) {
+  const map = new Int8Array(n*n).fill(-1);
+  const nn = n*n;
+  // BFS using flat typed arrays: qR/qC/qReg hold row, col, region
+  const qR = new Int32Array(nn), qC = new Int32Array(nn), qReg = new Int32Array(nn);
+  let head = 0, tail = 0;
+  solution.forEach(([r,c], regIdx) => {
+    map[r*n+c] = regIdx;
+    qR[tail]=r; qC[tail]=c; qReg[tail]=regIdx; tail++;
+  });
+  const dIdx = new Int32Array(4);
+  const DR = [-1, 1, 0, 0], DC = [0, 0, -1, 1];
+  while (head < tail) {
+    const r=qR[head], c=qC[head], reg=qReg[head]; head++;
+    dIdx[0]=0;dIdx[1]=1;dIdx[2]=2;dIdx[3]=3;
+    for(let i=3;i>0;i--){const j=(rng()*(i+1))|0;const t=dIdx[i];dIdx[i]=dIdx[j];dIdx[j]=t;}
+    for (let di=0;di<4;di++) {
+      const nr = r+DR[dIdx[di]], nc = c+DC[dIdx[di]];
+      if (nr<0||nr>=n||nc<0||nc>=n||map[nr*n+nc]!==-1) continue;
+      const skipP = disconnectFlag * 0.6;
+      if (rng() < skipP && !isOrphan2(nr,nc,map,n)) continue;
+      map[nr*n+nc] = reg;
+      qR[tail]=nr; qC[tail]=nc; qReg[tail]=reg; tail++;
+    }
+  }
+  fillRemaining(map, n, solution, rng, disconnectFlag);
+  return map;
+}
+
+const _ctrRegs = new Int32Array(12), _ctrDist = new Int32Array(12);
+
+function chooseTargetRegion(r, c, curReg, n, map, solution, rng, disconnectFlag) {
+  let rLen = 0;
+  for (let i=0; i<n; i++) {
+    if (i===curReg) continue;
+    _ctrRegs[rLen] = i;
+    const [qr,qc] = solution[i];
+    _ctrDist[rLen] = Math.abs(r-qr)+Math.abs(c-qc);
+    rLen++;
+  }
+  if (rLen === 0) return curReg;
+  if (disconnectFlag >= 0.9) return _ctrRegs[(rng()*rLen)|0];
+  for (let i=1; i<rLen; i++) {
+    const kr=_ctrRegs[i], kd=_ctrDist[i]; let j=i-1;
+    while(j>=0 && _ctrDist[j]>kd){ _ctrRegs[j+1]=_ctrRegs[j]; _ctrDist[j+1]=_ctrDist[j]; j--; }
+    _ctrRegs[j+1]=kr; _ctrDist[j+1]=kd;
+  }
+  if (disconnectFlag < 0.15) {
+    const pool = Math.max(1, Math.ceil(rLen*0.35));
+    return _ctrRegs[(rng()*pool)|0];
+  } else {
+    if (rng() < disconnectFlag) {
+      const start = (rLen*0.6)|0;
+      const pool = rLen - start;
+      return _ctrRegs[start + (rng()*Math.max(1,pool))|0];
+    } else {
+      const pool = Math.max(1, Math.ceil(rLen*0.4));
+      return _ctrRegs[(rng()*pool)|0];
+    }
+  }
+}
+
+function repairConnectivity(map, oldReg, n, solution, rng) {
+  const nn = n*n;
+  // Collect cells of this region into a typed array
+  const cells = new Int32Array(nn);
+  let cellLen = 0;
+  for (let i=0; i<nn; i++) if (map[i]===oldReg) cells[cellLen++] = i;
+  if (cellLen === 0) return;
+  const visited = new Uint8Array(nn);
+  const q = new Int32Array(cellLen);
+  let qHead=0, qTail=0;
+  q[qTail++] = cells[0]; visited[cells[0]] = 1;
+  const DIRS = [-n, n, -1, 1];
+  while (qHead < qTail) {
+    const cur = q[qHead++];
+    const cc=cur%n;
+    for (let d=0; d<4; d++) {
+      const ni = cur + DIRS[d];
+      if (d===2 && cc===0) continue;
+      if (d===3 && cc===n-1) continue;
+      if (ni<0||ni>=nn) continue;
+      if (map[ni]===oldReg && !visited[ni]) { visited[ni]=1; q[qTail++]=ni; }
+    }
+  }
+  for (let k=0; k<cellLen; k++) {
+    const ci = cells[k];
+    if (visited[ci]) continue;
+    const cr=ci/n|0, cc=ci%n;
+    let bestReg=oldReg;
+    const a0=cr>0?ci-n:-1, a1=cr<n-1?ci+n:-1, a2=cc>0?ci-1:-1, a3=cc<n-1?ci+1:-1;
+    if (a0>=0 && map[a0]!==oldReg) bestReg=map[a0];
+    else if (a1>=0 && map[a1]!==oldReg) bestReg=map[a1];
+    else if (a2>=0 && map[a2]!==oldReg) bestReg=map[a2];
+    else if (a3>=0 && map[a3]!==oldReg) bestReg=map[a3];
+    map[ci] = bestReg;
+  }
+}
+
+function computeCounts(size, regionArr) {
+  const allRows=(1<<size)-1, counts=new Float64Array(size*size);
+  function bt(col,rowUsed,ban,regUsed){
+    if(col===size)return 1;
+    let total=0, free=allRows&~rowUsed&~ban;
+    while(free){
+      const rb=free&(-free); free&=free-1;
+      const row=bitToRow(rb), idx=row*size+col, reg=regionArr[idx];
+      if(reg>=0&&(regUsed>>reg&1)) continue;
+      const nb=((rb<<1)|rb|(rb>>>1))&allRows, nr=reg>=0?regUsed|(1<<reg):regUsed;
+      const sub=bt(col+1,rowUsed|rb,nb,nr); counts[idx]+=sub; total+=sub;
+    }
+    return total;
+  }
+  const total=bt(0,0,0,0);
+  return{counts,total};
+}
+
+function seededGenerate(n, seed, disconnectFlag, progressCb) {
+  const rng = createRNG(seed);
+  const solution = seededFindSolution(n, rng);
+  if (!solution) return null;
+  progressCb(15, 'found queen placement…');
+
+  const map = new Int8Array(n*n).fill(-1);
+  const nn = n*n;
+  // BFS with flat typed arrays — no per-node tuple allocation
+  const qR = new Int32Array(nn), qC = new Int32Array(nn), qReg = new Int32Array(nn);
+  let head = 0, tail = 0;
+  solution.forEach(([r,c], regIdx) => { map[r*n+c] = regIdx; qR[tail]=r; qC[tail]=c; qReg[tail]=regIdx; tail++; });
+  const DR = [-1, 1, 0, 0], DC = [0, 0, -1, 1];
+  const dIdx = new Int32Array(4);
+  progressCb(25, 'building initial regions…');
+
+  while (head < tail) {
+    const r=qR[head], c=qC[head], reg=qReg[head]; head++;
+    dIdx[0]=0;dIdx[1]=1;dIdx[2]=2;dIdx[3]=3;
+    for(let i=3;i>0;i--){const j=(rng()*(i+1))|0;const t=dIdx[i];dIdx[i]=dIdx[j];dIdx[j]=t;}
+    for (let di=0;di<4;di++) {
+      const nr = r+DR[dIdx[di]], nc = c+DC[dIdx[di]];
+      if (nr<0||nr>=n||nc<0||nc>=n||map[nr*n+nc]!==-1) continue;
+      const skipP = disconnectFlag * 0.6;
+      if (rng() < skipP && !isOrphan2(nr,nc,map,n)) continue;
+      map[nr*n+nc] = reg;
+      qR[tail]=nr; qC[tail]=nc; qReg[tail]=reg; tail++;
+    }
+  }
+  fillRemaining(map, n, solution, rng, disconnectFlag);
+  progressCb(45, 'refining regions…');
+
+  let bestMap = map.slice();
+  const MAX_REFINE = n * n * 4;
+  let refinedOk = false;
+  // Pre-allocate reusable candidate buffers — avoid per-iteration array allocation
+  const candidatesBuf = new Int32Array(n*n);
+  const topCandsBuf = new Int32Array(n*n);
+
+  for (let iter = 0; iter < MAX_REFINE; iter++) {
+    if (iter % 20 === 0) {
+      const pct = 45 + Math.min(45, iter / MAX_REFINE * 45);
+      progressCb(pct, `refining… iteration ${iter}`);
+    }
+    const solCount = countSolutions(n, bestMap, 2);
+    if (solCount === 1) { refinedOk = true; break; }
+    if (solCount === 0) { bestMap = initialFill(n, solution, rng, disconnectFlag); continue; }
+
+    const {counts, total} = computeCounts(n, bestMap);
+    if (total === 0) { bestMap = initialFill(n, solution, rng, disconnectFlag); continue; }
+
+    let candLen = 0, maxCandP = 0;
+    const inv = 1/total;
+    for (let i=0; i<n*n; i++) {
+      const p = counts[i]*inv;
+      if (p > 0 && p < 0.9999) {
+        candidatesBuf[candLen++] = i;
+        if(p > maxCandP) maxCandP = p;
+      }
+    }
+    if (candLen === 0) { bestMap = initialFill(n, solution, rng, disconnectFlag); continue; }
+
+    const thresh = maxCandP * 0.7;
+    let topLen = 0;
+    for (let k=0; k<candLen; k++) {
+      if (counts[candidatesBuf[k]]*inv >= thresh) topCandsBuf[topLen++] = candidatesBuf[k];
+    }
+    const pool = topLen > 0 ? topCandsBuf : candidatesBuf;
+    const poolLen = topLen > 0 ? topLen : candLen;
+    const picked = pool[(rng() * poolLen)|0];
+    const pr = (picked/n|0), pc = picked%n;
+    const curReg = bestMap[picked];
+
+    const targetReg = chooseTargetRegion(pr, pc, curReg, n, bestMap, solution, rng, disconnectFlag);
+    const backup = bestMap[picked];
+    bestMap[picked] = targetReg;
+
+    if (disconnectFlag < 0.5) {
+      repairConnectivity(bestMap, backup, n, solution, rng);
+    }
+  }
+
+  progressCb(92, 'verifying solution…');
+  if (!refinedOk && !hasUniqueSolution(n, bestMap)) return null;
+  return bestMap;
+}
+
+// ════════════════════════════════════════════
+// DIFFICULTY CONFIG
+// ════════════════════════════════════════════
+const DIFFICULTIES = {
+  easy:   { disconnectFlag: 0.0,  label: 'Easy',   sizes: [6,7,8],   nameCard: 'Pawn'   },
+  medium: { disconnectFlag: 0.1,  label: 'Medium',  sizes: [6,7,8,9,10], nameCard: 'Bishop' },
+  hard:   { disconnectFlag: 0.3,  label: 'Hard',    sizes: [8,9,10], nameCard: 'Rook'   },
+  mayhem: { disconnectFlag: 1.0,  label: 'Mayhem',  sizes: [8,9,10,11,12], nameCard: 'Queen'  }
+};
+
+// ════════════════════════════════════════════
+// GAME STATE
+// ════════════════════════════════════════════
+let gameState = {
+  size: 6,
+  cells: [],
+  history: [],
+  queens: 0,
+  timerInterval: null,
+  seconds: 0,
+  difficulty: 'easy',
+  seed: 0,
+  isReplay: false,
+  regionMap: null,
+  hasMistake: false,  // one bad queen placement = loss, no points
+};
+
+let seedDiffChoice = 'easy';
+
+// ════════════════════════════════════════════
+// UI NAVIGATION
+// ════════════════════════════════════════════
+function navigate(screenId) {
+  // Close win/loss modals when navigating away
+  closeModal('win-modal');
+  closeModal('loss-modal');
+  // Stop the timer if leaving the level screen
+  if (screenId !== 'level' && gameState.timerInterval) {
+    clearInterval(gameState.timerInterval);
+    gameState.timerInterval = null;
+  }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  if (screenId === 'level-history') renderHistory();
+  if (screenId === 'home') updateHomeUI();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); if(id==='stats-modal') updateStatsModal(); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  if (m.id === 'win-modal' || m.id === 'loss-modal') return; // these must be dismissed via buttons
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function updateHomeUI() {
+  const rank = getRank(store.totalPoints);
+  document.getElementById('home-rank-name').textContent = rank.name;
+  document.getElementById('home-points').textContent = store.totalPoints.toLocaleString() + ' points';
+}
+
+function updateStatsModal() {
+  const rank = getRank(store.totalPoints);
+  const next = getNextRank(store.totalPoints);
+  document.getElementById('stat-points').textContent = store.totalPoints.toLocaleString();
+  document.getElementById('stat-solved').textContent = store.solved;
+  document.getElementById('stat-best-time').textContent = store.bestTime != null ? formatTime(store.bestTime) : '—';
+  document.getElementById('stat-rank').textContent = rank.name;
+  document.getElementById('stat-next-rank').textContent = next ? `${(next.threshold - store.totalPoints).toLocaleString()} pts to ${next.name}` : 'MAX RANK';
+
+  // Favorite difficulty
+  const dc = store.diffCounts;
+  let favD = '—', favN = -1;
+  for (const [d, n] of Object.entries(dc)) { if (n > favN) { favN = n; favD = DIFFICULTIES[d]?.label || d; } }
+  document.getElementById('stat-fav-diff').textContent = favD;
+}
+
+// ════════════════════════════════════════════
+// SEED FLOW
+// ════════════════════════════════════════════
+function setSeedDiff(btn) {
+  seedDiffChoice = btn.dataset.d;
+  document.querySelectorAll('#seed-diff-row .seed-diff-btn').forEach(b => b.classList.toggle('active', b===btn));
+}
+
+function startFromSeed() {
+  const val = document.getElementById('seed-input').value.trim();
+  if (!val || isNaN(val) || parseInt(val) < 1) { showToast('Enter a valid positive number'); return; }
+  closeModal('seed-modal');
+  startLevel(seedDiffChoice, null, parseInt(val), true);
+}
+
+// ════════════════════════════════════════════
+// GENERATION
+// ════════════════════════════════════════════
+function startNewLevel(difficulty) {
+  const diff = DIFFICULTIES[difficulty];
+  const sizes = diff.sizes;
+  const size = sizes[Math.floor(Math.random() * sizes.length)];
+  const seed = Math.floor(Math.random() * 9999999) + 1;
+  startLevel(difficulty, size, seed, false);
+}
+
+async function startLevel(difficulty, size, seed, isReplay) {
+  const diff = DIFFICULTIES[difficulty];
+  let n = size;
+  if (!n) {
+    const sizes = diff.sizes;
+    n = sizes[Math.floor(Math.random() * sizes.length)];
+  }
+
+  // Show generating overlay
+  const overlay = document.getElementById('gen-overlay');
+  const genBar = document.getElementById('gen-bar');
+  const genSub = document.getElementById('gen-sub');
+  overlay.classList.add('show');
+  genBar.style.width = '0%';
+  genSub.textContent = 'initializing…';
+  navigate('level');
+
+  // Stop any existing timer before generation
+  if (gameState.timerInterval) { clearInterval(gameState.timerInterval); gameState.timerInterval = null; }
+
+  // Small delay so UI can paint
+  await new Promise(r => setTimeout(r, 30));
+
+  let regionMap = null;
+  const MAX_ATTEMPTS = 5;
+
+  for (let attempt = 0; attempt < MAX_ATTEMPTS && !regionMap; attempt++) {
+    const attemptSeed = seed + attempt * 1000003;
+    await new Promise(r => setTimeout(r, 10));
+    regionMap = seededGenerate(n, attemptSeed, diff.disconnectFlag, (pct, lbl) => {
+      genBar.style.width = pct + '%';
+      genSub.textContent = lbl;
+    });
+    if (regionMap && !hasUniqueSolution(n, regionMap)) regionMap = null;
+  }
+
+  overlay.classList.remove('show');
+
+  if (!regionMap) {
+    showToast('Generation failed — try again!');
+    navigate('level-selector');
+    return;
+  }
+
+  // Setup game state
+  gameState.size = n;
+  gameState.difficulty = difficulty;
+  gameState.seed = seed;
+  gameState.isReplay = isReplay;
+  gameState.regionMap = regionMap;
+  gameState.history = [];
+  gameState.queens = 0;
+  gameState.seconds = 0;
+  gameState.hasMistake = false;
+
+  // Build cells
+  gameState.cells = Array(n).fill(null).map((_, r) =>
+    Array(n).fill(null).map((_, c) => ({
+      state: 'empty',
+      region: regionMap[r * n + c],
+      conflict: false,
+    }))
+  );
+
+  // Update header
+  const diffNames = { easy: 'Pawn', medium: 'Bishop', hard: 'Rook', mayhem: 'Queen' };
+  document.getElementById('level-name').textContent = `${diff.label} · ${diffNames[difficulty]}`;
+  document.getElementById('level-seed').textContent = `SEED: ${seed} · ${n}×${n}${isReplay ? ' · REPLAY' : ''}`;
+
+  // Timer
+  document.getElementById('level-timer').textContent = '00:00';
+  gameState.timerInterval = setInterval(() => {
+    gameState.seconds++;
+    document.getElementById('level-timer').textContent = formatTime(gameState.seconds);
+  }, 1000);
+
+  document.getElementById('undo-btn').disabled = true;
+
+  renderGrid();
+  renderQueenTracker();
+}
+
+function playAgain() {
+  closeModal('win-modal');
+  startNewLevel(gameState.difficulty);
+}
+
+// ════════════════════════════════════════════
+// GRID
+// ════════════════════════════════════════════
+let _mouseupHandler = null; // track to avoid stacking listeners
+
+function renderGrid() {
+  // Replace the grid element entirely to remove all stale event listeners
+  const oldGrid = document.getElementById('game-grid');
+  const grid = oldGrid.cloneNode(false); // shallow clone — no children, no listeners
+  oldGrid.parentNode.replaceChild(grid, oldGrid);
+
+  const size = gameState.size;
+  grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+
+  let dragIntent = null;       // 'mark' | 'unmark' | null
+  let dragStartRegion = null;  // region of the cell where drag began
+  let dragHistoryPushed = false;
+  let lastTapKey = null;
+  let lastTapTime = 0;
+  let activeTouchId = null;
+
+  function cellFromPoint(x, y) {
+    let el = document.elementFromPoint(x, y);
+    // Walk up the DOM in case the cursor is over a child node or border pseudo-element
+    while (el && !el.dataset.r) el = el.parentElement;
+    if (!el || !el.dataset.r) return null;
+    return { r: +el.dataset.r, c: +el.dataset.c };
+  }
+
+  function applyMark(r, c) {
+    const cd = gameState.cells[r][c];
+    if (cd.state === 'queen') return;
+    // Mark cells across all regions
+    if (!dragHistoryPushed) {
+      gameState.history.push(structuredClone(gameState.cells));
+      dragHistoryPushed = true;
+      document.getElementById('undo-btn').disabled = false;
+    }
+    const want = dragIntent === 'mark' ? 'marked' : 'empty';
+    if (cd.state !== want) {
+      cd.state = want;
+      const el = _cellEls[r * gameState.size + c];
+      if (el) { el.className = `cell ${cd.state}`; el.dataset.region = cd.region; }
+    }
+  }
+
+  function startInteraction(r, c) {
+    if (gameState.hasMistake) return; // locked after a mistake
+    const key = `${r}-${c}`;
+    const now = Date.now();
+    const cd = gameState.cells[r][c];
+
+    if (lastTapKey === key && now - lastTapTime < 380) {
+      lastTapKey = null;
+      // Roll back the mark from first tap
+      if (gameState.history.length > 0) {
+        const prev = gameState.history.pop();
+        const sz = gameState.size;
+        let qc = 0;
+        for (let rr = 0; rr < sz; rr++) for (let cc = 0; cc < sz; cc++) if (prev[rr][cc].state === 'queen') qc++;
+        gameState.queens = qc;
+        gameState.cells = prev;
+        if (gameState.history.length === 0) document.getElementById('undo-btn').disabled = true;
+        syncGridUI();
+        renderQueenTracker();
+      }
+      handleCellAction(r, c, 'queen');
+      dragIntent = null;
+      dragStartRegion = null;
+      return;
+    }
+
+    if (cd.state === 'queen') {
+      lastTapKey = key;
+      lastTapTime = now;
+      handleCellAction(r, c, 'queen');
+      dragIntent = null;
+      dragStartRegion = null;
+      return;
+    }
+
+    lastTapKey = key;
+    lastTapTime = now;
+    dragHistoryPushed = false;
+    dragIntent = cd.state === 'marked' ? 'unmark' : 'mark';
+    dragStartRegion = null;
+    applyMark(r, c);
+  }
+
+  function endInteraction() {
+    dragIntent = null;
+    dragStartRegion = null;
+    dragHistoryPushed = false;
+    activeTouchId = null;
+  }
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      cell.dataset.region = gameState.cells[r][c].region;
+      grid.appendChild(cell);
+    }
+  }
+
+  // Build element cache for O(1) lookups in syncGridUI / applyMark
+  _cellEls = new Array(size * size);
+  const nodes = grid.children;
+  for (let i = 0; i < nodes.length; i++) _cellEls[i] = nodes[i];
+
+  grid.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    const touch = e.changedTouches[0];
+    activeTouchId = touch.identifier;
+    const hit = cellFromPoint(touch.clientX, touch.clientY);
+    if (hit) startInteraction(hit.r, hit.c);
+  }, { passive: false });
+
+  grid.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (dragIntent === null) return;
+    let touch = null;
+    for (let t of e.changedTouches) { if (t.identifier === activeTouchId) { touch = t; break; } }
+    if (!touch) return;
+    const hit = cellFromPoint(touch.clientX, touch.clientY);
+    if (hit) applyMark(hit.r, hit.c);
+  }, { passive: false });
+
+  grid.addEventListener('touchend', (e) => { e.preventDefault(); endInteraction(); }, { passive: false });
+
+  grid.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    const hit = cellFromPoint(e.clientX, e.clientY);
+    if (hit) startInteraction(hit.r, hit.c);
+  });
+
+  // mousemove and mouseup are attached to document so dragging outside
+  // the grid element (or even outside the window) keeps working cross-domain.
+  if (_mouseupHandler) {
+    document.removeEventListener('mouseup', _mouseupHandler);
+    document.removeEventListener('mousemove', _mouseupHandler._move);
+  }
+  const _mousemoveHandler = (e) => {
+    if (dragIntent === null) return;
+    const hit = cellFromPoint(e.clientX, e.clientY);
+    if (hit) applyMark(hit.r, hit.c);
+  };
+  _mouseupHandler = endInteraction;
+  _mouseupHandler._move = _mousemoveHandler;
+  document.addEventListener('mousemove', _mousemoveHandler);
+  document.addEventListener('mouseup', _mouseupHandler);
+
+  syncGridUI();
+}
+
+function markQueenInfluence(r, c, placing) {
+  const size = gameState.size;
+  const queenRegion = gameState.cells[r][c].region;
+
+  for (let i = 0; i < size; i++) {
+    // Row
+    if (i !== c) {
+      const cell = gameState.cells[r][i];
+      if (placing && cell.state === 'empty') cell.state = 'marked';
+      else if (!placing && cell.state === 'marked') cell.state = 'empty';
+    }
+    // Column
+    if (i !== r) {
+      const cell = gameState.cells[i][c];
+      if (placing && cell.state === 'empty') cell.state = 'marked';
+      else if (!placing && cell.state === 'marked') cell.state = 'empty';
+    }
+  }
+
+  // Adjacent diagonals — inlined 4 directions, no array allocation
+  const drs = [-1,-1,1,1], dcs = [-1,1,-1,1];
+  for (let d=0; d<4; d++) {
+    const nr = r+drs[d], nc = c+dcs[d];
+    if (nr>=0 && nr<size && nc>=0 && nc<size) {
+      const cell = gameState.cells[nr][nc];
+      if (placing && cell.state === 'empty') cell.state = 'marked';
+      else if (!placing && cell.state === 'marked') cell.state = 'empty';
+    }
+  }
+
+  // Same region — mark all cells in this queen's region
+  for (let rr = 0; rr < size; rr++) {
+    for (let cc = 0; cc < size; cc++) {
+      if (rr === r && cc === c) continue; // the queen itself
+      const cell = gameState.cells[rr][cc];
+      if (cell.region === queenRegion) {
+        if (placing && cell.state === 'empty') cell.state = 'marked';
+        else if (!placing && cell.state === 'marked') cell.state = 'empty';
+      }
+    }
+  }
+}
+
+function isConflict(r, c) {
+  // Check if placing a queen at (r,c) conflicts with any existing queen
+  const size = gameState.size;
+  const region = gameState.cells[r][c].region;
+  for (let rr = 0; rr < size; rr++) {
+    for (let cc = 0; cc < size; cc++) {
+      if (gameState.cells[rr][cc].state !== 'queen') continue;
+      if (rr === r && cc === c) continue;
+      // Same row or column
+      if (rr === r || cc === c) return true;
+      // Adjacent diagonal
+      if (Math.abs(rr - r) === 1 && Math.abs(cc - c) === 1) return true;
+      // Same region
+      if (gameState.cells[rr][cc].region === region) return true;
+    }
+  }
+  return false;
+}
+
+function handleCellAction(r, c, action) {
+  const cell = gameState.cells[r][c];
+  gameState.history.push(structuredClone(gameState.cells));
+
+  if (action === 'queen') {
+    if (cell.state === 'queen') {
+      // Remove queen
+      cell.state = 'empty';
+      gameState.queens--;
+      markQueenInfluence(r, c, false);
+    } else {
+      if (gameState.queens >= gameState.size) { showToast('All queens placed!'); gameState.history.pop(); return; }
+
+      // Check for conflict BEFORE placing
+      const conflict = isConflict(r, c);
+
+      cell.state = 'queen';
+      gameState.queens++;
+      markQueenInfluence(r, c, true);
+
+      syncGridUI();
+      renderQueenTracker();
+
+      if (conflict) {
+        // Flash the conflicting queen red then trigger loss
+        const el = _cellEls[r * gameState.size + c];
+        if (el) el.classList.add('conflict');
+        if (gameState.timerInterval) { clearInterval(gameState.timerInterval); gameState.timerInterval = null; }
+        gameState.hasMistake = true;
+        setTimeout(() => showLoss(r, c), 600);
+        return;
+      }
+
+      document.getElementById('undo-btn').disabled = false;
+      checkWin();
+      return;
+    }
+  }
+
+  document.getElementById('undo-btn').disabled = false;
+  syncGridUI();
+  renderQueenTracker();
+  checkWin();
+}
+
+function showLoss(r, c) {
+  const { difficulty, size, seed } = gameState;
+
+  // Record in history as a loss (0 points)
+  store.history.unshift({
+    seed, difficulty, size,
+    seconds: gameState.seconds,
+    points: 0,
+    starred: false,
+    isReplay: gameState.isReplay,
+    loss: true,
+    ts: Date.now(),
+  });
+  if (store.history.length > 30) store.history = store.history.slice(0, 30);
+  saveStorage(store);
+
+  document.getElementById('loss-desc').textContent =
+    `Queen at (${r+1}, ${c+1}) conflicts with another queen or region.`;
+  openModal('loss-modal');
+}
+
+// Cell element cache — rebuilt on each renderGrid call
+let _cellEls = null;
+
+function syncGridUI() {
+  const size = gameState.size;
+  if (!_cellEls) return; // guard before first render
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const el = _cellEls[r * size + c];
+      if (!el) continue;
+      const cd = gameState.cells[r][c];
+      el.className = `cell ${cd.state}`;
+      el.dataset.region = cd.region;
+    }
+  }
+}
+
+function renderQueenTracker() {
+  const size = gameState.size;
+  const placed = gameState.queens;
+  document.getElementById('queens-count').textContent = `${placed} / ${size}`;
+  const iconsEl = document.getElementById('queens-icons');
+  iconsEl.innerHTML = '';
+  for (let i = 0; i < size; i++) {
+    const pip = document.createElement('span');
+    pip.className = `queen-pip ${i < placed ? 'filled' : 'empty'}`;
+    pip.textContent = '♛';
+    iconsEl.appendChild(pip);
+  }
+}
+
+function undoMove() {
+  if (gameState.history.length === 0) return;
+  const prev = gameState.history.pop();
+  // Count queens directly without flat()+filter() allocation
+  const size = gameState.size;
+  let qCount = 0;
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (prev[r][c].state === 'queen') qCount++;
+  gameState.queens = qCount;
+  gameState.cells = prev;
+  if (gameState.history.length === 0) document.getElementById('undo-btn').disabled = true;
+  syncGridUI();
+  renderQueenTracker();
+}
+
+// ════════════════════════════════════════════
+// WIN CHECK
+// ════════════════════════════════════════════
+function checkWin() {
+  if (gameState.queens !== gameState.size) return;
+
+  const size = gameState.size;
+  const regionQueens = new Map(); // region -> index into qRows/qCols
+  const rowSet = new Set();
+  const colSet = new Set();
+  const qRows = [], qCols = []; // flat lists instead of array-of-pairs
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (gameState.cells[r][c].state === 'queen') {
+        const reg = gameState.cells[r][c].region;
+        if (regionQueens.has(reg)) return;
+        if (rowSet.has(r) || colSet.has(c)) return;
+        regionQueens.set(reg, qRows.length);
+        rowSet.add(r); colSet.add(c);
+        qRows.push(r); qCols.push(c);
+      }
+    }
+  }
+
+  if (regionQueens.size !== size) return;
+
+  // Check no diagonal adjacency — flat array, no tuple unpacking
+  for (let i = 0; i < qRows.length; i++) {
+    for (let j = i + 1; j < qRows.length; j++) {
+      if (Math.abs(qRows[i]-qRows[j]) === 1 && Math.abs(qCols[i]-qCols[j]) === 1) return;
+    }
+  }
+
+  // Stop timer
+  if (gameState.timerInterval) { clearInterval(gameState.timerInterval); gameState.timerInterval = null; }
+
+  setTimeout(() => showWin(), 200);
+}
+
+function showWin() {
+  const { difficulty, size, seconds, isReplay, seed } = gameState;
+  const points = isReplay ? 0 : calcPoints(difficulty, size, seconds);
+  const prevRank = getRank(store.totalPoints);
+
+  if (!isReplay) {
+    store.totalPoints += points;
+    store.solved++;
+    store.diffCounts[difficulty] = (store.diffCounts[difficulty] || 0) + 1;
+    if (store.bestTime == null || seconds < store.bestTime) store.bestTime = seconds;
+
+    // Add to history
+    store.history.unshift({
+      seed,
+      difficulty,
+      size,
+      seconds,
+      points,
+      starred: false,
+      isReplay: false,
+      ts: Date.now(),
+    });
+    if (store.history.length > 30) store.history = store.history.slice(0, 30);
+    saveStorage(store);
+  } else {
+    // Still add to history as replay
+    store.history.unshift({ seed, difficulty, size, seconds, points: 0, starred: false, isReplay: true, ts: Date.now() });
+    if (store.history.length > 30) store.history = store.history.slice(0, 30);
+    saveStorage(store);
+  }
+
+  const newRank = getRank(store.totalPoints);
+
+  // Populate win modal
+  document.getElementById('win-points').textContent = isReplay ? '—' : `+${points.toLocaleString()}`;
+  document.getElementById('win-pts-label').textContent = isReplay ? 'replay — no points awarded' : 'points earned';
+  document.getElementById('win-time').textContent = formatTime(seconds);
+  document.getElementById('win-diff').textContent = DIFFICULTIES[difficulty].label;
+  document.getElementById('win-size').textContent = `${size}×${size}`;
+  document.getElementById('win-total-pts').textContent = store.totalPoints.toLocaleString();
+
+  const rankUpEl = document.getElementById('win-rank-up');
+  if (!isReplay && newRank.name !== prevRank.name) {
+    rankUpEl.textContent = `★ Rank up! You are now ${newRank.name} ★`;
+    rankUpEl.classList.add('show');
+  } else {
+    rankUpEl.classList.remove('show');
+  }
+
+  openModal('win-modal');
+}
+
+// ════════════════════════════════════════════
+// HISTORY
+// ════════════════════════════════════════════
+const diffColors = { easy: '#4caf7d', medium: '#4c8faf', hard: '#af6b4c', mayhem: '#af4c6b' };
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  list.innerHTML = '';
+  if (store.history.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:40px;">No levels played yet</div>';
+    return;
+  }
+  store.history.forEach((level, idx) => {
+    const item = document.createElement('div');
+    item.className = `history-item ${level.starred ? 'starred' : ''}`;
+    item.id = `hist-${idx}`;
+    item.innerHTML = `
+      <span class="history-num">${idx + 1}</span>
+      <div class="history-info">
+        <div class="history-seed">SEED: ${level.seed} · ${level.size}×${level.size}</div>
+        <div class="history-meta">
+          <span><span class="history-diff-dot" style="background:${diffColors[level.difficulty]}"></span>${DIFFICULTIES[level.difficulty]?.label || level.difficulty}</span>
+          <span>⏱ ${formatTime(level.seconds)}</span>
+          ${level.loss ? '<span style="color:#af4c6b">✕ Loss</span>' : level.isReplay ? '<span style="color:var(--muted)">Replay</span>' : `<span style="color:var(--accent)">+${level.points} pts</span>`}
+        </div>
+      </div>
+      <div class="history-actions">
+        <button class="icon-btn star-btn ${level.starred ? 'active' : ''}" onclick="toggleStar(${idx})" title="Save">★</button>
+        <button class="icon-btn" onclick="replayLevel(${idx})" title="Replay">▶</button>
+        <button class="icon-btn" onclick="copyShare(${level.seed}, '${level.difficulty}')" title="Share">⎘</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function toggleStar(idx) {
+  store.history[idx].starred = !store.history[idx].starred;
+  saveStorage(store);
+  renderHistory();
+  showToast(store.history[idx].starred ? '★ Saved permanently' : 'Unsaved');
+}
+
+function copyShare(seed, diff) {
+  const text = `Queens puzzle — seed: ${seed}, difficulty: ${diff}`;
+  navigator.clipboard?.writeText(String(seed)).then(() => showToast('Seed copied: ' + seed))
+    .catch(() => showToast('Seed: ' + seed));
+}
+
+function replayLevel(idx) {
+  const level = store.history[idx];
+  startLevel(level.difficulty, level.size, level.seed, true);
+}
+
+// ════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════
+function formatTime(seconds) {
+  const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+updateHomeUI();
+</script>
+</body>
+</html>
